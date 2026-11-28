@@ -1,7 +1,7 @@
 """
 MIT License
 
-Copyright (c) 2020-24 PyKOB - MorseKOB in Python
+Copyright (c) 2020-26 PyKOB - MorseKOB in Python
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -867,6 +867,11 @@ class KOB:
         Stop the threads and exit.
         """
         self.shutdown()
+        # Wait for the keyer thread to finish before closing the audio it might be using.
+        t = self._thread_keyer
+        if t and t.is_alive() and t is not threading.current_thread():
+            t.join(timeout=2.0)
+        self._thread_keyer = None
         if self._audio:
             self._audio.exit()
         if self._port:

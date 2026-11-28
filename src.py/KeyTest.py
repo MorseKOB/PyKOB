@@ -2,7 +2,7 @@
 """
 MIT License
 
-Copyright (c) 2020-24 PyKOB - MorseKOB in Python
+Copyright (c) 2020-26 PyKOB - MorseKOB in Python
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -46,8 +46,9 @@ try:
     while True:
         print(myKOB.key())
 except KeyboardInterrupt:
-    if myKOB:
-        myKOB.exit()
     print()
     print("Thank you for using the Key-Test!\n~73")
     sys.exit(0)     # Indicate this was a normal exit
+finally:
+    if myKOB:
+        myKOB.exit()

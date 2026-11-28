@@ -3,7 +3,7 @@
 """
 MIT License
 
-Copyright (c) 2020-24 PyKOB - MorseKOB in Python
+Copyright (c) 2020-26 PyKOB - MorseKOB in Python
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -258,6 +258,9 @@ global app_ver
 app_ver = "Feed {0}".format(VERSION)
 log.log('Starting ' + app_ver)
 
+myKOB = None
+myInternet = None
+mySender = None
 try:
     arg_parser = argparse.ArgumentParser(description="Morse wire feed",
         parents= [

@@ -3,7 +3,7 @@
 """
 MIT License
 
-Copyright (c) 2020-24 PyKOB - MorseKOB in Python
+Copyright (c) 2020-26 PyKOB - MorseKOB in Python
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -78,3 +78,6 @@ try:
 except KeyboardInterrupt:
     print()
     sys.exit(0)     # Since normal operation is an infinite loop, ^C is actually a normal exit.
+finally:
+    myKOB.exit()
+    mySender.exit()
