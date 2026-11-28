@@ -394,6 +394,7 @@ class Internet:
                             self._current_sender = stnID
                             self._sender_callback(self._current_sender)
                     if seqNo != self._rcvd_seq_no + 1:  # sequence break
+                        log.debug("Rcvd sequence number break. Expected: {}  Received: {}".format(self._rcvd_seq_no + 1, seqNo), 2)
                         code = (-0x7fff,) + code[1:n]
                     else:
                         code = code[:n]
@@ -480,8 +481,8 @@ class Internet:
         Initiate shutdown of our operations (and don't start anything new), 
         but DO NOT BLOCK.
         """
-        self.disconnect()
         self._shutdown.set()
+        self.disconnect()
         self._ID_callback = None
         self._sender_callback = None
         self._record_callback = None

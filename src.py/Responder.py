@@ -68,7 +68,7 @@ import traceback
 from typing import Optional, Sequence
 
 COMPILE_INFO = globals().get("__compiled__")
-__version__ = '1.0.3'
+__version__ = '1.0.4'
 VERSION = __version__ if COMPILE_INFO is None else __version__ + 'c'
 RESP_VERSION_TEXT = "Responder " + VERSION
 
@@ -104,7 +104,7 @@ def load_lookup_table(file_path: str|None) -> dict[str, str]:
                     item_id, item_value = tokens
                     lookup[item_id] = item_value.strip()
                 else:
-                    print(f"Warning: Malformed list data in {file_path} on line {line_num}: {repr(line)}")
+                    log.warn(f"Warning: Malformed list data in {file_path} on line {line_num}: {repr(line)}")
     return lookup
 
 def load_common_words():  # type: () -> set[str]
@@ -169,14 +169,14 @@ class MessageBuffer:
 
     def append(self, ch, spacing, mode):  # type: (str,float,RespProcessor._Mode) -> None
         """Appends the decoded character and its associated timing metric."""
-        # 1. Process and append to the head buffer up to its limit as a tuple
+        # Process and append to the head buffer up to its limit as a tuple
         if mode == RespProcessor._Mode.PROC_HEAD:
             if len(self._head) < self._head_len:
                 if self._head or not ch == ' ':
                     self._head.append((ch, spacing))
                     print(f"{ch}", end="", flush=True)
                 
-        # 2. Append to the tail deque
+        # Append to the tail deque
         if mode == RespProcessor._Mode.PROC_TAIL:
             self._tail.append((ch, spacing))
             print(f"{ch}", end="", flush=True)
@@ -989,7 +989,7 @@ class RespProcessor:
                 self.CTRL_TOKEN_COMPLEMENT: self._msg_parsed[SSParser.COMPLEMENT_C]
             }
             msg = self._create_message(template, context, self._id_names)
-            print(f"{msg}", flush=True)
+            log.debug(f"{msg}", 2, dt="")
             self._send_message(msg, template)
         return
 
@@ -1058,7 +1058,7 @@ class RespProcessor:
                 code = self._morse_sender.encode(ch)
                 self._code_char_send(code, ch)
         except Exception as ex:
-            print("<<< Resp sender encountered an error on message: '{}'  Error: {}".format(msg, ex))
+            log.warn("<<< Resp sender encountered an error on message: '{}'  Error: {}".format(msg, ex))
             raise
         return
 
@@ -1125,7 +1125,7 @@ class RespProcessor:
                             continue  # We want a blank message and the message isn't blank
                     # If we've made it here it means that we should respond...
                     if self._mode == RespProcessor._Mode.COLLECTED:
-                        print("Responding with: ", end="", flush=True)
+                        log.debug("Responding with: ", 2, dt="")
                         self._mode = RespProcessor._Mode.RESPONDING
                     # But we might need to wait for some idle time
                     if spec.period is not None:
@@ -1133,11 +1133,11 @@ class RespProcessor:
                         now = datetime.now()
                         now_secs = int((now.hour * 3600) + (now.minute * 60) + now.second)
                         dt = now_secs - spec.last_activity
-                        # print(f"DT:{dt} NOW:{now_secs} LAST:{spec.last_activity} PERIOD:{spec.period} COND:{spec.condition}")
+                        log.debug(f"DT:{dt} NOW:{now_secs} LAST:{spec.last_activity} PERIOD:{spec.period} COND:{spec.condition}", 6, dt="")
                         if dt >= spec.period:
                             self._mode = RespProcessor._Mode.SENT
                             self._send_msg_from_spec(spec)
-                            print("-" * 40, flush=True)
+                            log.debug("-" * 40, 2, dt="")
                         pass
                     pass
                 pass
@@ -1183,18 +1183,18 @@ class RespProcessor:
             pass
         if self._mode is RespProcessor._Mode.COLLECTED:
             # If we get here it means we checked all the 'respond' specs and none matched
-            print("Not responding.")
-            print("-" * 40, flush=True)
+            log.debug("Not responding.", 2)
+            log.debug("-" * 40, 2)
             self._mode = RespProcessor._Mode.IGNORE
         pass
         return
 
     def print_conditions(self, lead_in):  # (str) -> None
         if not self._spec_ops:
-            print("{}No operations specified!".format(lead_in))
+            log.debug("{}No operations specified!".format(lead_in))
         else:
             for spec in self._spec_ops:
-                print("{}{}".format(lead_in, spec))
+                log.debug("{}{}".format(lead_in, spec))
         return
 
     def _process_buffer(self):
@@ -1249,7 +1249,7 @@ class RespProcessor:
         self._update_specs_last_access()
         #
         # Process the received code until a consistent speed is detected.
-        print("-" * 40, flush=True)
+        log.debug("-" * 40)
         self._mode = RespProcessor._Mode.PROCESSING
         reader = None
         try:
@@ -1265,7 +1265,7 @@ class RespProcessor:
             speed_matched = 0
             head_code = self._morse_buf.get_head()
             tail_code = self._morse_buf.get_tail()
-            print("Detecting speed: ", end="", flush=True)
+            print("Detecting speed: ", end=",", flush=True)
             while i < 10:
                 for code in head_code:
                     reader.decode(code, use_flusher=False)
@@ -1287,12 +1287,12 @@ class RespProcessor:
             # 
             reader.setCallback(self._reader_callback)
             self._mode = RespProcessor._Mode.PROC_HEAD
-            print("HEAD: ", end="", flush=True)
+            log.debug("HEAD: ", 2)
             for code in head_code:
                 reader.decode(code, use_flusher=False)
             reader.flush()
             self._mode = RespProcessor._Mode.PROC_TAIL
-            print("\nTAIL: ", end="", flush=True)
+            log.debug("\nTAIL: ", 2)
             for code in tail_code:
                 reader.decode(code, use_flusher=False)
             reader.flush()
@@ -1314,13 +1314,13 @@ class RespProcessor:
             self._msg_to = None
         # Optimize filter metrics and grab the body for the SSParser
         self._msg_parsed = parsed_sentence
-        print(f"TO: {msg_to} (to us: {self._msg_is_to_us})")
-        print(f"FROM: {self._msg_from}")
-        print(f"Message: \"{self._msg_parsed[SSParser.SENTENCE_C]}\"")
-        print(f"  Type: {self._msg_parsed[SSParser.TYPE_C]}")
+        log.debug(f"TO: {msg_to} (to us: {self._msg_is_to_us})", 2, dt="")
+        log.debug(f"FROM: {self._msg_from}", 2, dt="")
+        log.debug(f"Message: \"{self._msg_parsed[SSParser.SENTENCE_C]}\"", 2, dt="")
+        log.debug(f"  Type: {self._msg_parsed[SSParser.TYPE_C]}", 2, dt="")
         for key, value in self._msg_parsed.items():
             if key not in [SSParser.SENTENCE_C, SSParser.TYPE_C] and value is not None:
-                print(f"    {key}: {value}")
+                log.debug(f"    {key}: {value}", 2, dt="")
         # Indicate that the message has been collected
         self._mode = RespProcessor._Mode.COLLECTED
         return
@@ -1335,9 +1335,10 @@ class RespProcessor:
         self._msg_is_to_us = False
         self._msg_parsed = self._ss_parser.parse("")
         if self._mode not in [RespProcessor._Mode.IGNORE,RespProcessor._Mode.SENT]:
-            print("Cancelled")
-            print("-" * 40, flush=True)
+            log.debug("Cancelled", 2)
+            log.debug("-" * 40, 2)
         self._mode = RespProcessor._Mode.COLLECTING
+        log.debug("Collecting message from: {}".format(sndr_oid))
         return
     
     def shutdown(self): # type: () -> None
@@ -1413,7 +1414,7 @@ class MrtCtrl:
     def exit(self):
         if not self._closed.is_set():
             self._closed.set()
-            print("\nClosing...")
+            log.debug("\nClosing...")
             self._shutdown.set()
             sleep(0.3)
             log.debug("MrtCtrl.exit - 1", 3)
@@ -1443,17 +1444,23 @@ class MrtCtrl:
                 self._internet.connect(self._wire)
                 self._connected = True
         self._shutdown.wait(0.5)
+        loop = 0
         try:
             #
             while not self._shutdown.is_set():
+                if (loop % 200 == 0):
+                    log.debug("Main loop: {}".format(loop), 3, dt="")
                 if self._resp_proc:
                     try:
+                        if (loop % 200 == 0):
+                            log.debug(" RespProc.process", 3, dt="")
                         self._resp_proc.process(self._internet_station_active)
                     except Exception as ex:
-                        print("Error encountered (continuing): {}".format(ex))
+                        log.warn("Error encountered (continuing): {}".format(ex))
                         log.debug(traceback.format_exc(), 3)
                         self._set_virtual_closer_closed(True)
                 self._shutdown.wait(0.05)  # Loop while background threads take care of 'stuff'
+                loop += 1
         except KeyboardInterrupt:
             raise
         finally:
@@ -1501,19 +1508,19 @@ class MrtCtrl:
             p = Path(self._id_names_path)
             p.resolve()
             if not p.is_file():
-                print("Resp ID:Names file not found. '{}'".format(self._id_names_path), flush=True)
+                log.warn("Resp ID:Names file not found. '{}'".format(self._id_names_path))
                 self._id_names_path = None
                 raise FileNotFoundError(p)
         if self._resp_spec_path:
             p = Path(self._resp_spec_path)
             p.resolve()
             if not p.is_file():
-                print("Resp spec file not found. '{}'".format(self._resp_spec_path), flush=True)
+                log.warn("Resp spec file not found. '{}'".format(self._resp_spec_path))
                 self._resp_spec_path = None
                 raise FileNotFoundError(p)
             pass
             self._resp_proc = RespProcessor(self._oid1, self._sid, p, self._id_names, self._cfg.code_type, self._sender, self._from_resp_processor, self._shutdown)
-            print("Responder specification to use: {}".format(p))
+            log.debug("Responder specification to use: {}".format(p), 1, dt="")
         return
 
     def _emit_local_code(self, code, char:Optional[str]=None):
@@ -1583,28 +1590,28 @@ class MrtCtrl:
             ts = ""
             if self._sender_dt:
                 ts = time.strftime("%Y-%m-%d %I:%M:%S %p ")
-            print()
-            print(f"{ts}<<{self._sender_current}>>", flush=True)
+            log.debug("", 1, dt="")
+            log.debug(f"{ts}<<{self._sender_current}>>", 1, dt="")
         return
 
     def _print_start_info(self):
         cfgname = "Global" if not self._cfg.get_filepath() else self._cfg.get_filepath()
-        print("Using configuration: {}".format(cfgname))
+        log.debug("Using configuration: {}".format(cfgname), 1, dt="")
         if self._wire == 0:
-            print("Not connecting to a wire.")
-            print("Our Station/Office: " + self._our_office_id)
+            log.debug("Not connecting to a wire.", 1, dt="")
+            log.debug("Our Station/Office: {}".format(self._our_office_id), 1, dt="")
         else:
-            print("Connecting to wire: " + str(self._wire))
-            print("Connecting as Station/Office: " + self._our_office_id)
-        print("Our ID: {}".format(self._oid))
-        print("Our Office: {}".format(self._oid1))
-        print("Our Sine: {}".format(self._sid))
+            log.debug("Connecting to wire: {}".format(str(self._wire)), 1, dt="")
+            log.debug("Connecting as Station/Office: {}".format(self._our_office_id), 1, dt="")
+        log.debug("Our ID: {}".format(self._oid), 1, dt="")
+        log.debug("Our Office: {}".format(self._oid1), 1, dt="")
+        log.debug("Our Sine: {}".format(self._sid), 1, dt="")
         if self._resp_spec_path:
-            print("Responder operation will be controlled by specification: {}".format(self._resp_spec_path))
+            log.debug("Responder operation will be controlled by specification: {}".format(self._resp_spec_path), 1, dt="")
         if self._id_names:
-            print("Responder ID:Names from: {}".format(self._id_names_path))
+            log.debug("Responder ID:Names from: {}".format(self._id_names_path), 1, dt="")
         if self._resp_proc:
-            print("Responder Actions/Conditions:")
+            log.debug("Responder Actions/Conditions:", 1, dt="")
             self._resp_proc.print_conditions("  ")
         return
 
@@ -1616,8 +1623,8 @@ class MrtCtrl:
         """
         if self._sender_current == self._our_office_id:
             return
-        # print(f"_sender_current: {repr(self._sender_current)}")
-        # print(f"_our_office_id: {repr(self._our_office_id)}")
+        # log.debug(f"_sender_current: {repr(self._sender_current)}", 6, dt="")
+        # log.debug(f"_our_office_id: {repr(self._our_office_id)}", 6, dt="")
 
         if self._resp_proc:
             halfSpaces = min(max(int(2 * spacing + 0.5), 0), 10)
@@ -1739,7 +1746,7 @@ def mrtc_from_args(gopts: Optional[_MrtcOptions] = None, options: Optional[Seque
     sender_dt = gopts.sender_dt or args.sender_dt
     gopts.sender_dt = sender_dt
     if sender_dt:
-        log.debug("New sender listed with Date-Time", 1)
+        log.debug("New sender listed with Date-Time", 1, dt="")
     wire = args.wire if args.wire else cfg.wire
     resp_spec_path = args.resp_spec_path
     id_names_path = args.id_names_path
@@ -1772,10 +1779,10 @@ if __name__ == "__main__":
     exit_status = 0
     try:
         # Main code
-        print(RESP_VERSION_TEXT)
-        print("Python: " + sys.version + " on " + sys.platform)
-        print("pykob: " + VERSION)
-        print("PySerial: " + config.pyserial_version, flush=True)
+        log.debug(RESP_VERSION_TEXT, 1, dt="")
+        log.debug("Python: {} on {}".format(sys.version, sys.platform), 1, dt="")
+        log.debug("pykob: {}".format(VERSION), 1, dt="")
+        log.debug("PySerial: {}".format(config.pyserial_version), 1, dt="")
 
 
         mrtc, goptions = mrtc_from_args()
@@ -1791,11 +1798,11 @@ if __name__ == "__main__":
         exit_status = 0
     except FileNotFoundError as fnf:
         exit_status = 1
-        print("File not found: {}".format(fnf.args[0]))
+        log.error("File not found: {}".format(fnf.args[0]))
     except Exception as ex:
         exit_status = 3
-        print("Error encountered: {}".format(ex))
-        log.debug(traceback.format_exc(), 0)
+        log.error("Error encountered: {}".format(ex))
+        log.debug(traceback.format_exc(), 2)
     except SystemExit as se:
         if se.code == 0 or se.code is None:
             exit_status = 0
@@ -1805,7 +1812,7 @@ if __name__ == "__main__":
     finally:
         if mrtc:
             mrtc.exit()
-        print()
-        print("~73", flush=True)
+        log.debug("", 1, dt="")
+        log.debug("~73", 1, dt="")
         sleep(0.5)
         sys.exit(exit_status)
