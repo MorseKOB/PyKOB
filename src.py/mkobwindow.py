@@ -1,7 +1,7 @@
 """
 MIT License
 
-Copyright (c) 2020-24 PyKOB - MorseKOB in Python
+Copyright (c) 2020-26 PyKOB - MorseKOB in Python
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -1395,7 +1395,7 @@ class MKOBWindow:
         if self._shutdown.is_set():
             return
         title = "About MKOB"
-        copy_license = "Copyright (c) 2020-24 PyKOB - MorseKOB in Python\nMIT License"
+        copy_license = "Copyright (c) 2020-26 PyKOB - MorseKOB in Python\nMIT License"
         msg = "{}\n{}\n\npykob: {}\nPython: {}\npyaudio: {}\npyserial: {}\nTcl/Tk: {}/{}".format(
             self.app_name_version,
             copy_license,

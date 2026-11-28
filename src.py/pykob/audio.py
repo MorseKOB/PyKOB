@@ -1,7 +1,7 @@
 """
 MIT License
 
-Copyright (c) 2020-24 PyKOB - MorseKOB in Python
+Copyright (c) 2020-26 PyKOB - MorseKOB in Python
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -145,10 +145,10 @@ class Audio:
                     self._devName, self._apiName, fpb), 2)
                 return
             log.debug("audio: Stream with {} frames/buffer only runs at {:.0%} of {} Hz. Trying larger buffer.".format(
-                fpb, ratio, rate), 2)
+                fpb, ratio, rate), 3)
             self._strm.close()
             self._strm = None
-        # Nothing worked. Keep the preferred size so we behave as before (and report it).
+        # Nothing worked. Keep the preferred size and report it.
         log.warn("audio: Audio output on '{}' ({}) does not appear to be running. Synth sounder/tone may be silent.".format(
             self._devName, self._apiName))
         self._frames_per_buffer = Audio.FRAMES_PER_BUFFER

@@ -640,7 +640,7 @@ Edit date: 12-10-2024
 
 MIT License
 
-Copyright (c) 2020-24 PyKOB - MorseKOB in Python
+Copyright (c) 2020-26 PyKOB - MorseKOB in Python
 
 This document is authored using *asciidoc*, and the pdf version rendered through
 *asciidoctor-pdf*, to create a manual that is more readable and more pleasing to the eye.
