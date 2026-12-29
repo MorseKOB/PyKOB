@@ -159,22 +159,9 @@ def callbackPlayFinished():
     global playback_finished
     playback_finished.set()
 
-def callbackSenderId(sender_id):
-    """
-    Called by the Recorder with the sender ID in a recording.
-
-    If the sender changes we send a paragraph to make the change easier to notice.
-    """
-    global playback_last_sender
-    if not playback_last_sender:
-        playback_last_sender = sender_id
-    elif playback_last_sender != sender_id:
-        playback_last_sender = sender_id
-        sendParagraph()
-
 def processRecording():
     """
-    Process a PyKOB recording file.
+    Replay a PyKOB recording without inserting paragraph marks at station changes.
     """
     global uri, grpPause, idText
 
@@ -182,8 +169,7 @@ def processRecording():
     while True:
         myRecorder = recorder.Recorder(None, uri, station_id=idText,
             play_code_callback=callbackPlay,
-            play_finished_callback=callbackPlayFinished,
-            play_sender_id_callback = callbackSenderId)
+            play_finished_callback=callbackPlayFinished)
         # Wait until there is an active listener on the wire and there isn't an active sender
         while activeSender() or not activeListener():
             time.sleep(1)
@@ -334,7 +320,6 @@ try:
     wait = args.wait
 
     playback_finished = threading.Event()
-    playback_last_sender = None
 
     mySender = morse.Sender(wpm, cwpm, codeType=code_type)
     myInternet = internet.Internet(idText, appver=app_ver, server_url=config.server_url)
