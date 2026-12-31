@@ -623,6 +623,7 @@ class MKOBWindow:
         self._menu.add_cascade(label="File", menu=self._fileMenu)
         self._fileMenu.add_command(label="New", command=self._ka.doFileNew)
         self._fileMenu.add_command(label="Open...", command=self._ka.doFileOpen)
+        self._fileMenu.add_command(label="Save Sender Text As...", command=self._ka.doFileSaveAs)
         self._fileMenu.add_separator()
         self._fileMenu.add_command(label="Record", command=self._ka.doFileRecord)
         self._fileMenu.add_command(label="End Recording", command=self._ka.doFileRecordEnd)

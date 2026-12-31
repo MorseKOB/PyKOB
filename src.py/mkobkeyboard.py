@@ -262,9 +262,15 @@ class MKOBKeyboard():
         """
         ip = self._kw.keyboard_win.index(INSERT)
         send_at_eof = self._kw.keyboard_win.compare(MARK_SEND, '>=', 'end-1c')
-        with open(fp, 'r') as f:
-            self._kw.keyboard_win.insert(INSERT, f.read())
-            log.debug("mkkb: File inserted.", 2)
+        try:
+            with open(fp, 'r', encoding='utf-8-sig') as f:
+                text = f.read()
+        except UnicodeDecodeError:
+            # Older practice files may use the system's default encoding.
+            with open(fp, 'r') as f:
+                text = f.read()
+        self._kw.keyboard_win.insert(INSERT, text)
+        log.debug("mkkb: File inserted.", 2)
         if send_at_eof:
             # The sender was at the end
             log.debug("mkkb: File inserted with the sender at the end.", 3)
