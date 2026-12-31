@@ -29,6 +29,7 @@ Handle actions for controls on main MKOB window
 """
 import tkinter as tk
 import tkinter.filedialog as fd
+import tkinter.messagebox as messagebox
 import traceback
 
 from pykob import config2, kob, log, preferencesWindow, recorder, VERSION
@@ -64,6 +65,21 @@ class MKOBActions():
         if pf:
             log.debug(" Open: {}".format(pf))
             self._kkb.load_file(pf)
+
+    def doFileSaveAs(self):
+        path = fd.asksaveasfilename(
+            title='Save Sender Text As', defaultextension='.txt',
+            filetypes=[('Text','*.txt'),('Markdown','*.md'),('Any','*.*')]
+        )
+        if not path:
+            return
+        # Exclude only the final newline added by the Tk Text widget.
+        text = self._kw.keyboard_win.get('1.0', 'end-1c')
+        try:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(text)
+        except OSError as err:
+            messagebox.showerror('Unable to Save Sender Text', str(err))
 
     def doFilePlay(self):
         log.debug("Play a recording...")
